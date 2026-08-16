@@ -33,7 +33,7 @@ globalThis.HTMLCanvasElement = class {
 let factory = null;
 window.__ModuleLoader__ = {
 	load: ({ id, factory: f }) => {
-		if (id !== "dsh-pet") throw new Error(`unexpected bundle id ${id}`);
+		if (id !== "dsh-pet-live2d") throw new Error(`unexpected bundle id ${id}`);
 		factory = f;
 	},
 };

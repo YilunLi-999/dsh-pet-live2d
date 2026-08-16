@@ -1,10 +1,11 @@
-# dsh-pet bundle patch — the composition layer this package contributes when
-# installed as a profile bundle (`dsh plugin --profile web add dsh-pet`).
+# dsh-pet-live2d bundle patch — the composition layer this package contributes
+# when installed as a profile bundle (`dsh plugin --profile web add dsh-pet-live2d`).
 #
-# One row: the host plugin (serves /api/pets) — and through the same row its
-# browser half, because the client-modules scanner turns every enabled row
-# whose package declares `dsh.client` into a window.__DSH_BOOT__ entry.
+# One row: the host plugin (serves /api/pets + the desktop overlay window) —
+# and through the same row its browser half, because the client-modules
+# scanner turns every enabled row whose package declares `dsh.client` into a
+# window.__DSH_BOOT__ entry.
 - insert:
-    - id: dsh-pet
-      name: 'dsh-pet'
+    - id: dsh-pet-live2d
+      name: 'dsh-pet-live2d'
       inject: [webServer]

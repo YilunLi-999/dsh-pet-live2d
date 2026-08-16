@@ -1,21 +1,31 @@
 /**
- * Build the dsh-pet client bundle.
+ * Build the dsh-pet-live2d client bundles.
  *
- * The DSH browser runtime loads client plugins as classic scripts that call
- * `window.__ModuleLoader__.load({ id, factory })`. The factory receives the
- * module loader's `require` and returns the plugin's export surface
- * (`{ apply, inject }` object plugin for the vendored Cordis loader).
+ * Two artifacts:
  *
- * This script bundles src/client/index.js with esbuild (CJS, platform
- * modules external — they resolve against the shell's frozen seed table) and
- * wraps the output in the loader call, mirroring the published tsdown format.
+ *  1. lib/client.js — the DSH browser client plugin (app window). The DSH
+ *     browser runtime loads client plugins as classic scripts that call
+ *     `window.__ModuleLoader__.load({ id, factory })`. The factory receives
+ *     the module loader's `require` and returns the plugin's export surface
+ *     (`{ apply, inject }` object plugin for the vendored Cordis loader).
+ *     React and friends stay external — they resolve against the shell's
+ *     frozen seed table.
+ *
+ *  2. lib/overlay.js — the standalone desktop overlay renderer. Loaded only
+ *     inside the transparent full-screen Electron overlay window via
+ *     `GET /api/pets/overlay`; the DSH module loader is not involved, so
+ *     React is BUNDLED in and the bundle exposes `window.dshPetOverlayBundle`.
+ *
+ * This script bundles both entries with esbuild (CJS/iife, platform modules
+ * external or bundled as noted) and wraps the app bundle in the loader call,
+ * mirroring the published tsdown format.
  */
 import { build } from "esbuild";
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const bundleId = process.env.DSH_PET_BUNDLE_ID ?? "dsh-pet";
-const outfile = join(root, "lib", `client${bundleId === "dsh-pet" ? "" : `-${bundleId}`}.js`);
+const bundleId = process.env.DSH_PET_BUNDLE_ID ?? "dsh-pet-live2d";
+const outfile = join(root, "lib", `client${bundleId === "dsh-pet-live2d" ? "" : `-${bundleId}`}.js`);
 
 // The seed table the web shell shares with every bundle (PLATFORM_MODULES +
 // react family). Everything else must be bundled.
@@ -68,25 +78,30 @@ const live2dCoreTextPlugin = {
 	},
 };
 
-const result = await build({
-	entryPoints: [join(root, "src", "client", "index.js")],
-	outfile: join(root, "lib", "client.raw.js"),
-	bundle: true,
-	format: "cjs",
+const common = {
 	platform: "browser",
 	target: ["es2020"],
 	jsx: "automatic",
 	loader: { ".js": "jsx" },
-	external: externals,
 	plugins: [nodeBuiltinsPlugin, live2dCoreTextPlugin],
 	sourcemap: "external",
 	minify: false,
 	logLevel: "info",
 	write: false,
+};
+
+// --- 1. app-window plugin bundle (external react, __ModuleLoader__ wrap) ----
+const result = await build({
+	...common,
+	entryPoints: [join(root, "src", "client", "index.js")],
+	outfile: join(root, "lib", "client.raw.js"),
+	bundle: true,
+	format: "cjs",
+	external: externals,
 });
 
 const body = result.outputFiles.find((f) => f.path.endsWith(".js"))?.text;
-if (body === undefined) throw new Error("esbuild produced no bundle output");
+if (body === undefined) throw new Error("esbuild produced no client bundle output");
 
 const wrapper = [
 	"window.__ModuleLoader__.load({",
@@ -106,3 +121,32 @@ writeFileSync(outfile, wrapper);
 const map = result.outputFiles.find((f) => f.path.endsWith(".map"));
 if (map !== undefined) writeFileSync(`${outfile}.map`, map.text);
 console.log(`dsh-pet client bundle written: ${outfile} (${readFileSync(outfile).length} bytes)`);
+
+// --- 2. standalone overlay bundle (react bundled, iife global) --------------
+for (const pkg of ["react", "react-dom"]) {
+	const candidate = join(root, "node_modules", pkg, "package.json");
+	if (!existsSync(candidate)) {
+		throw new Error(
+			`overlay build requires ${pkg} in ${join(root, "node_modules")} (react is bundled here, unlike the app bundle). ` +
+				`Run \`npm i -D react@18 react-dom@18\` or junction the DSH shell copies into node_modules.`,
+		);
+	}
+}
+
+const overlayResult = await build({
+	...common,
+	entryPoints: [join(root, "src", "client", "overlay.js")],
+	outfile: join(root, "lib", "overlay.raw.js"),
+	bundle: true,
+	format: "iife",
+	globalName: "dshPetOverlayBundle",
+	external: [],
+});
+
+const overlayBody = overlayResult.outputFiles.find((f) => f.path.endsWith(".js"))?.text;
+if (overlayBody === undefined) throw new Error("esbuild produced no overlay bundle output");
+const overlayOutfile = join(root, "lib", "overlay.js");
+writeFileSync(overlayOutfile, overlayBody);
+const overlayMap = overlayResult.outputFiles.find((f) => f.path.endsWith(".map"));
+if (overlayMap !== undefined) writeFileSync(`${overlayOutfile}.map`, overlayMap.text);
+console.log(`dsh-pet overlay bundle written: ${overlayOutfile} (${readFileSync(overlayOutfile).length} bytes)`);

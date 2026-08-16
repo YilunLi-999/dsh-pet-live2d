@@ -1,7 +1,7 @@
 {
-  "name": "dsh-pet",
-  "version": "0.1.0",
-  "description": "Desktop-pet companion for the DSH web GUI: hatch Codex-compatible sprite pets from an image, render them in the shell.overlay slot, and react to session state.",
+  "name": "dsh-pet-live2d",
+  "version": "0.4.0",
+  "description": "Desktop-pet companion for the DSH web GUI: hatch Codex-compatible sprite pets from an image, render them in the shell.overlay slot (or a small always-on-top pet window roaming the whole desktop in DSH Desktop), and react to session state.",
   "type": "module",
   "main": "lib/index.js",
   "exports": {
@@ -13,6 +13,9 @@
     "lib/index.js",
     "lib/client.js",
     "lib/client.js.map",
+    "lib/overlay.js",
+    "lib/overlay.js.map",
+    "lib/overlay-preload.js",
     "cordis.patch.yml"
   ],
   "dsh": {
@@ -27,13 +30,16 @@
     "build:client": "node scripts/build-client.mjs",
     "build:sample-source": "node scripts/make-sample-source.mjs",
     "build:sample-pet": "node .dsh/skills/pet-hatch/build-atlas.mjs --source sample-source.png --name dsh-kitten --display-name \"DSH Kitten\" --description \"A tiny pixel kitten that watches you code.\" --out sample-pet --format webp",
-    "build:all": "node scripts/make-sample-source.mjs && node .dsh/skills/pet-hatch/build-atlas.mjs --source sample-source.png --name dsh-kitten --display-name \"DSH Kitten\" --description \"A tiny pixel kitten that watches you code.\" --out sample-pet --format webp && node scripts/build-client.mjs"
+    "build:all": "node scripts/make-sample-source.mjs && node .dsh/skills/pet-hatch/build-atlas.mjs --source sample-source.png --name dsh-kitten --display-name \"DSH Kitten\" --description \"A tiny pixel kitten that watches you code.\" --out sample-pet --format webp && node scripts/build-client.mjs",
+    "deploy:installed": "node scripts/deploy-installed.mjs"
   },
   "devDependencies": {
     "esbuild": "^0.25.0",
     "pixi-live2d-display": "^0.4.0",
     "pixi.js": "^6.5.10",
     "puppeteer-core": "^25.6.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
     "sharp": "^0.34.0",
     "url": "^0.11.4"
   },
